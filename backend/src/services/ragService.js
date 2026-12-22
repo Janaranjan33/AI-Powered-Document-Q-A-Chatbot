@@ -43,9 +43,8 @@ export async function answerQuestion(question) {
 
   let completion;
   try {
-    completion = await gemini.chat.completions.create({
-      model: process.env.GEMINI_CHAT_MODEL || "gemini-2.0-flash",
-      temperature: 0.2,
+      completion = await gemini.chat.completions.create({
+      model: process.env.CHAT_MODEL || "gemini-3.8-flash",
       messages: [
         {
           role: "system",
