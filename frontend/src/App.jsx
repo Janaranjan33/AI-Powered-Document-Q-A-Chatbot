@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Bot, FileText, MessageSquare, UploadCloud, Send, Sparkles, Trash2, Menu, Plus } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API = import.meta.env.VITE_API_URL || "https://ai-powered-document-q-a-chatbot.onrender.com/api";
 
 export default function App() {
   const [documents, setDocuments] = useState([]);
