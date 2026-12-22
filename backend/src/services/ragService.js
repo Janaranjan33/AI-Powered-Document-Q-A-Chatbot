@@ -41,29 +41,16 @@ export async function answerQuestion(question) {
     };
   }
 
-  let completion;
-  try {
-      completion = await gemini.chat.completions.create({
-      model: process.env.CHAT_MODEL || "gemini-3.8-flash",
-      messages: [
-        {
-          role: "system",
-          content: "You are DocuMind, a careful document question-answering assistant. Answer using only the supplied context. If the context does not contain the answer, say so. Do not invent facts. Mention source filenames when useful."
-        },
-        {
-          role: "user",
-          content: `Context:\n${context}\n\nQuestion: ${question}\n\nGive a clear, concise answer grounded in the context.`
-        }
-      ]
-    });
-  } catch (error) {
-    if (error.status === 401) {
-      const authError = new Error("Gemini authentication failed. Check GEMINI_API_KEY in the deployed backend.");
-      authError.status = 502;
-      throw authError;
+  const completion = await generateAnswer([
+    {
+      role: "system",
+      content: "You are DocuMind, a careful document question-answering assistant. Answer using only the supplied context. If the context does not contain the answer, say so. Do not invent facts. Mention source filenames when useful."
+    },
+    {
+      role: "user",
+      content: `Context:\n${context}\n\nQuestion: ${question}\n\nGive a clear, concise answer grounded in the context.`
     }
-    throw error;
-  }
+  ]);
 
   const sources = matches.map((match) => {
     const fields = match.fields || match;
@@ -78,4 +65,32 @@ export async function answerQuestion(question) {
     answer: completion.choices[0]?.message?.content || "No answer was generated.",
     sources
   };
+}
+
+// Tries the main model first, then the backup.
+async function generateAnswer(messages) {
+  const models = [
+    process.env.CHAT_MODEL || "gemini-3.8-flash",
+    "gemini-3.5-flash-lite"
+  ];
+
+  for (const model of models) {
+    try {
+      return await gemini.chat.completions.create(
+        { model, messages },
+        { timeout: 30000, maxRetries: 1 }
+      );
+    } catch (error) {
+      if (error.status === 401) {
+        const authError = new Error("Gemini authentication failed. Check GEMINI_API_KEY in the deployed backend.");
+        authError.status = 502;
+        throw authError;
+      }
+      console.error(`${model} failed:`, error.status || error.message);
+    }
+  }
+
+  const busyError = new Error("The AI service is unavailable right now. Please try again in a minute.");
+  busyError.status = 503;
+  throw busyError;
 }
