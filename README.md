@@ -32,6 +32,10 @@ npm run dev
 ```
 Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
+## Deployment settings
+- In Vercel, set `VITE_API_URL` to the public backend URL with `/api` at the end (for this project: `https://ai-powered-document-q-a-chatbot.onrender.com/api`), then redeploy the frontend. Vite embeds this value during the build.
+- In the backend host, set `FRONTEND_ORIGIN` to the published frontend origin (for example, `https://q-a-chatbot-theta.vercel.app`). Multiple origins can be comma-separated.
+
 ## How to use
 1. Upload or drag and drop a PDF, PPTX, DOCX, or TXT document.
 2. Wait for the success message.
