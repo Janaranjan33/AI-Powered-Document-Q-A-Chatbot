@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Bot, FileText, MessageSquare, UploadCloud, Send, Sparkles, Trash2, Menu, Plus, X } from "lucide-react";
 
-const configuredApi = (import.meta.env.VITE_API_URL || "https://ai-powered-document-q-a-chatbot.onrender.com/api").replace(/\/+$/, "");
+const isLocalFrontend = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+const defaultApi = isLocalFrontend
+  ? "http://localhost:5001/api"
+  : "https://ai-powered-document-q-a-chatbot.onrender.com/api";
+const envApi = (import.meta.env.VITE_API_URL || defaultApi).trim().replace(/\\/g, "");
+const configuredApi = !isLocalFrontend && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(envApi)
+  ? defaultApi
+  : envApi.replace(/\/+$/, "");
 const API = /\/api$/i.test(configuredApi) ? configuredApi : `${configuredApi}/api`;
 
 export default function App() {
@@ -22,7 +29,7 @@ export default function App() {
       const data = await response.json();
       setDocuments(data.documents || []);
     } catch {
-      setNotice("Cannot connect to backend. Make sure the API is running on port 5000.");
+      setNotice(`Cannot connect to backend at ${API}. Check that the deployed API is running and allows this site in CORS.`);
     }
   }
 

@@ -8,14 +8,18 @@ dotenv.config();
 const app = express();
 const port = process.env.PORT || 5000;
 const normalizeOrigin = origin => origin.trim().replace(/\\/g, "").replace(/\/+$/, "");
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || "http://localhost:5173,http://localhost:5176")
+const configuredOrigins = (process.env.FRONTEND_ORIGIN || "http://localhost:5173,http://localhost:5176")
   .split(",")
   .map(normalizeOrigin)
   .filter(Boolean);
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  "https://q-a-chatbot-theta.vercel.app"
+]);
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) return callback(null, true);
+    if (!origin || allowedOrigins.has(normalizeOrigin(origin))) return callback(null, true);
     return callback(new Error(`CORS origin not allowed: ${origin}`));
   }
 }));
