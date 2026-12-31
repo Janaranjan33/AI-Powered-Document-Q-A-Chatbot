@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Bot, FileText, MessageSquare, UploadCloud, Send, Sparkles, Trash2, Menu, Plus } from "lucide-react";
+import { Bot, FileText, MessageSquare, UploadCloud, Send, Sparkles, Trash2, Menu, Plus, X } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "https://ai-powered-document-q-a-chatbot.onrender.com/api";
 
@@ -28,8 +28,7 @@ export default function App() {
   useEffect(() => { loadDocuments(); }, []);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
-  async function handleUpload(event) {
-    const file = event.target.files?.[0];
+  async function uploadFile(file) {
     if (!file) return;
     setUploading(true);
     setNotice("");
@@ -45,8 +44,23 @@ export default function App() {
       setNotice(error.message);
     } finally {
       setUploading(false);
-      event.target.value = "";
+      if (fileRef.current) fileRef.current.value = "";
     }
+  }
+
+  function handleUpload(event) { uploadFile(event.target.files?.[0]); }
+  async function removeDocument(doc) {
+    try {
+      const response = await fetch(`${API}/documents/${encodeURIComponent(doc.id)}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not remove document.");
+      setNotice(`${doc.name} removed.`);
+      await loadDocuments();
+    } catch (error) { setNotice(error.message); }
+  }
+  function handleDrop(event) {
+    event.preventDefault();
+    if (!uploading) uploadFile(event.dataTransfer.files?.[0]);
   }
 
   async function sendQuestion(event) {
@@ -86,7 +100,7 @@ export default function App() {
         <div className="side-label docs-label">YOUR DOCUMENTS <span>{documents.length}</span></div>
         <div className="document-list">
           {documents.length === 0 && <p className="empty-small">No documents yet</p>}
-          {documents.map(doc => <div className="doc-row" key={doc.id}><FileText size={16}/><span title={doc.name}>{doc.name}</span></div>)}
+          {documents.map(doc => <div className="doc-row" key={doc.id}><FileText size={16}/><span title={doc.name}>{doc.name}</span><button className="doc-remove-btn" onClick={() => removeDocument(doc)} aria-label={`Remove ${doc.name}`} title="Remove document"><X size={14}/></button></div>)}
         </div>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><b>DocuMind workspace</b><small>Personal knowledge base</small></div></div>
       </aside>
@@ -109,16 +123,16 @@ export default function App() {
           <div className="workspace-grid">
             <section className="panel upload-panel">
               <div className="panel-heading"><div><h2>Knowledge sources</h2><p>Your uploaded documents</p></div><span className="count-badge">{documents.length} files</span></div>
-              <label className={`upload-zone ${uploading ? "is-loading" : ""}`}>
-                <input ref={fileRef} type="file" accept=".pdf,.docx,.txt" onChange={handleUpload} disabled={uploading}/>
+              <label className={`upload-zone ${uploading ? "is-loading" : ""}`} onDragOver={event => event.preventDefault()} onDrop={handleDrop}>
+                <input ref={fileRef} type="file" accept=".pdf,.ppt,.pptx,.docx,.txt" onChange={handleUpload} disabled={uploading}/>
                 <div className="upload-icon"><UploadCloud size={22}/></div>
-                <b>{uploading ? "Processing document..." : "Click to upload a document"}</b>
-                <span>PDF, DOCX or TXT · Max 10 MB</span>
+                <b>{uploading ? "Processing document..." : "Drop a document here or click to browse"}</b>
+                <span>PDF, PPTX, DOCX or TXT · Max 10 MB</span>
               </label>
               {notice && <div className="notice">{notice}</div>}
               <div className="file-list">
                 {documents.length === 0 ? <div className="empty-docs"><FileText size={25}/><span>Your knowledge base is empty.</span></div> :
-                  documents.map(doc => <div className="file-card" key={doc.id}><div className="file-type"><FileText size={18}/></div><div className="file-info"><b>{doc.name}</b><small>{doc.chunks} text chunks indexed</small></div><span className="ready">Ready</span></div>)}
+                  documents.map(doc => <div className="file-card" key={doc.id}><div className="file-type"><FileText size={18}/></div><div className="file-info"><b title={doc.name}>{doc.name}</b><small>{doc.chunks} text chunks indexed</small></div><span className="ready">Ready</span><button className="remove-btn" onClick={() => removeDocument(doc)} aria-label={`Remove ${doc.name}`} title="Remove document"><X size={16}/></button></div>)}
               </div>
             </section>
 

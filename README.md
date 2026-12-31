@@ -33,13 +33,15 @@ npm run dev
 Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
 ## How to use
-1. Upload a PDF, DOCX, or TXT document.
+1. Upload or drag and drop a PDF, PPTX, DOCX, or TXT document.
 2. Wait for the success message.
 3. Ask a question in the chat.
 4. The answer includes source document names and page/chunk metadata when available.
 
 ## Notes
-- This starter stores document metadata and chat history in process memory. Restarting the backend clears that metadata/history, but vectors remain in Pinecone.
+- Uploaded files and document metadata are stored under `backend/storage/documents` by default. Set `DOCUMENT_STORAGE_DIR` to a persistent mounted volume in production so documents survive restarts and redeploys.
+- Uploading identical file content twice is rejected as a duplicate. Removing a document also deletes its indexed chunks from Pinecone.
+- Legacy binary `.ppt` files are accepted by the picker but must be saved as `.pptx` before upload; PPTX slide text is extracted for indexing.
 - For production, add persistent metadata storage (MongoDB/PostgreSQL), authentication, per-user namespaces, file size limits, malware scanning, rate limits, and deletion workflows.
 - The starter uses Pinecone serverless-compatible SDK calls. Create the index in Pinecone before running.
 - Do not commit `.env` files or API keys.
